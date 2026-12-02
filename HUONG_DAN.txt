@@ -1,0 +1,94 @@
+DEMO MON XU LY ANH — IMAGE PROCESSING LAB
+======================================
+
+1. MỤC ĐÍCH
+Tách và đơn giản hóa các phép xử lý ảnh trong repo InsightFace thành một demo
+độc lập cho môn Xử lý ảnh. Bổ sung một số thuật toán cơ bản để dễ trình bày.
+Không cần model AI, ONNX Runtime, server, cơ sở dữ liệu hay Internet để chạy.
+Ảnh mẫu hình học được tạo tại máy; có thể mở ảnh riêng bằng Ctrl+O.
+
+2. CẤU TRÚC
+processing.py       Các thuật toán OpenCV, đọc/ghi ảnh, tạo ảnh mẫu.
+app.py              Giao diện PySide6, chọn ROI, tham số, xem và lưu kết quả.
+requirements.txt    Ba thư viện cần cài nếu mang demo sang máy khác.
+run-demo.ps1        Chạy bằng môi trường Python trong demo hoặc repo hiện tại.
+outputs/            Thư mục mặc định khi lưu ảnh; không đưa vào Git.
+
+3. CHẠY REPO DEMO
+Mở PowerShell tại thư mục gốc repo image_processing. Sau khi cài thư viện:
+    .\run-demo.ps1
+
+Hoặc:
+    .\.venv\Scripts\python.exe app.py
+
+4. MANG SANG MÁY KHÁC
+Clone repo image_processing hoặc chép toàn bộ thư mục demo. Cài Python 3.10 trở lên.
+Mở terminal trong thư mục demo rồi chạy:
+    python -m venv .venv
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe app.py
+
+Máy khác cần Internet cho lần cài thư viện; sau đó có thể demo offline.
+Không cần chép toàn bộ repo, thư mục .private, model hoặc môi trường .venv cũ.
+
+5. CÁCH SỬ DỤNG
+- Mở ảnh hoặc dùng nút Ảnh mẫu.
+- Chọn phép xử lý ở cột trái.
+- Kéo chuột trên ảnh gốc để chọn hình chữ nhật (ROI).
+- Crop, Gaussian, mosaic và làm mờ mask sử dụng ROI; chưa chọn thì dùng toàn ảnh.
+- Các phép còn lại áp dụng trên toàn ảnh gốc, không sử dụng ROI.
+- Thay đổi tham số để xem kết quả cập nhật.
+- Lưu kết quả: lưu đúng ảnh đầu ra của thuật toán.
+- Lưu đối chiếu: xuất một ảnh có ảnh gốc và kết quả đặt cạnh nhau.
+- Mỗi phép bắt đầu từ ảnh gốc, không cộng dồn các phép xử lý.
+- Kernel chẵn được làm tròn lên số lẻ kế tiếp.
+- Thời gian hiển thị chỉ đo phép xử lý, không tính đọc/ghi và vẽ giao diện.
+
+6. NGUỒN TÁCH VÀ PHẦN BỔ SUNG
+Đường dẫn dưới đây tính từ python-package/insightface/ trong repo gốc.
+
+A. Resize giữ tỉ lệ + đệm khung vuông
+Nguồn: utils/face_align.py, square_crop().
+Giữ cách đặt ảnh ở góc trên trái và đệm đen như mã gốc.
+
+B. Xoay/phóng thu bằng biến đổi affine
+Nguồn: utils/face_align.py, transform().
+Đơn giản hóa thành xoay quanh tâm ảnh bằng getRotationMatrix2D + warpAffine.
+Giữ nguyên kích thước khung; góc/phóng lớn có thể làm nội dung vượt khỏi khung.
+
+C. Làm mờ Gaussian và mosaic
+Nguồn: app/privateframe/artifact_render.py, _gaussian_blur() và _blur().
+Giữ GaussianBlur và resize AREA -> NEAREST; bỏ cấu hình video/theo dõi mặt.
+Mosaic là che theo ô, không phải thuật toán mã hóa hoặc ẩn danh tuyệt đối.
+
+D. Erosion/dilation và mask chuyển mềm
+Nguồn: model_zoo/inswapper.py, INSwapper.get().
+Tách ý tưởng erode/dilate, Gaussian mask và alpha blending khỏi model đổi mặt.
+Trong demo, mask được tạo từ vùng chọn hoặc phân ngưỡng ảnh, không dùng AI.
+
+E. Phần bổ sung cho môn học
+Chuyển xám, phân ngưỡng, Canny, opening và closing là phần triển khai thêm.
+Opening/closing kết hợp erosion/dilation để minh họa khử nhiễu nhị phân.
+Đây không phải bản tách nguyên xi toàn bộ các hàm từ InsightFace.
+
+Nguồn repo: https://github.com/dinhtung2722005/processing-image
+README repo gốc công bố mã InsightFace theo giấy phép MIT.
+Các tác giả nguồn gồm các cộng tác viên InsightFace và Jia Guo.
+Demo không phân phối hoặc dùng model pretrained của InsightFace.
+
+7. KỊCH BẢN THUYẾT TRÌNH KHOẢNG 5 PHÚT
+0:00–0:40  Giới thiệu ảnh số: ma trận pixel, tọa độ, ảnh màu và ảnh xám.
+0:40–1:30  Chọn ROI, cắt ảnh; resize giữ tỉ lệ và đệm nền; xoay ảnh.
+1:30–2:20  Gaussian: tăng kernel 3 -> 15 -> 31. So sánh với mosaic.
+2:20–3:00  Phân ngưỡng: thay T 80 -> 127 -> 180 và quan sát vùng trắng.
+3:00–4:10  Dùng ảnh mẫu, T=127, kernel=5. So sánh erosion/dilation;
+           opening giảm đốm trắng, closing lấp lỗ đen nhỏ.
+4:10–4:45  Canny: kernel=3, ngưỡng thấp/cao=60/140; thay đổi ngưỡng.
+4:45–5:00  Lưu ảnh đối chiếu và nêu tác động của tham số.
+
+8. ĐIỂM CẦN GIẢI THÍCH
+- Nội suy ảnh khác với thay đổi số lượng kênh màu.
+- Ảnh nhị phân chỉ chứa 0/255; hình thái học ở demo tác động lên vùng trắng.
+- Kernel càng lớn không có nghĩa kết quả luôn tốt hơn; có thể mất chi tiết.
+- Canny trả về vị trí biên, không nhận dạng được người hoặc đối tượng.
+- Không dùng thời gian trên một ảnh để kết luận hiệu năng của mọi máy/ảnh.
